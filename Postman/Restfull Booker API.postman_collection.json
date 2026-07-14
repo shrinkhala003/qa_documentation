@@ -1,0 +1,525 @@
+{
+  "info": {
+    "_postman_id": "eece4b3f-e9b6-4548-bcd2-6551ce274308",
+    "name": "Restfull Booker API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "50377139",
+    "_collection_link": "https://go.postman.co/collection/50377139-eece4b3f-e9b6-4548-bcd2-6551ce274308?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var jsonData = pm.response.json();",
+              "",
+              "pm.environment.set(\"access_token\", jsonData.token)",
+              "",
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"username\" : \"admin\",\n    \"password\" : \"password123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/auth",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "auth"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Create",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// First Name",
+              "pm.variables.set(\"firstname\", pm.variables.replaceIn(\"{{$randomFirstName}}\"));",
+              "",
+              "// Last Name",
+              "pm.environment.set(\"lastname\", pm.variables.replaceIn(\"{{$randomLastName}}\"));",
+              "",
+              "// Total Price (Random between 500–2000)",
+              "const totalPrice = Math.floor(Math.random() * (2000 - 500 + 1)) + 500;",
+              "pm.environment.set(\"totalprice\", totalPrice);",
+              "",
+              "// Deposit Paid (true/false randomly)",
+              "pm.environment.set(\"depositpaid\", Math.random() < 0.5);",
+              "",
+              "// Check-in & Check-out Dates",
+              "pm.environment.set(\"checkin\", \"2019-01-02\");",
+              "pm.environment.set(\"checkout\", \"2019-01-05\");",
+              "",
+              "// Additional Needs (Static or random)",
+              "pm.environment.set(\"additionalneeds\", \"Sauna\");",
+              "",
+              "",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Save bookingid for chaining",
+              "pm.environment.set(\"bookingid\", pm.response.json().bookingid);",
+              "",
+              "// Status code test",
+              "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+              "",
+              "// Response time test",
+              "pm.test(\"Response time is less than 800ms\", () =>",
+              "    pm.expect(pm.response.responseTime).to.be.below(800)",
+              ");",
+              "",
+              "// Loads the tv4 library stored as a Postman global variable.",
+              "eval(pm.globals.get(\"tv4_lib\"));",
+              "// Converts the API response into a JavaScript object.",
+              "const data = pm.response.json();",
+              "",
+              "const schema = {         //Describes the expected structure of the API response.",
+              "    \"type\": \"object\",",
+              "    \"properties\": {",
+              "        \"bookingid\": { \"type\": \"number\" },",
+              "        \"booking\": {",
+              "            \"type\": \"object\",",
+              "    ",
+              "            \"properties\": {",
+              "                \"firstname\": { \"type\": \"string\" },",
+              "                \"lastname\": { \"type\": \"string\" },",
+              "                \"totalprice\": { \"type\": \"number\" },",
+              "                \"depositpaid\": { \"type\": \"boolean\" },",
+              "                \"bookingdates\": {",
+              "                    \"type\": \"object\",",
+              "                    \"properties\": {",
+              "                        \"checkin\": { \"type\": \"string\" },  // Tiny does not support \"format\": \"date\"",
+              "                        \"checkout\": { \"type\": \"string\" }",
+              "                    },",
+              "                    \"required\": [\"checkin\", \"checkout\"]",
+              "                },",
+              "                \"additionalneeds\": { \"type\": \"string\" }",
+              "            },",
+              "            \"required\": [",
+              "                \"firstname\",",
+              "                \"lastname\",",
+              "                \"totalprice\",",
+              "                \"depositpaid\",",
+              "                \"bookingdates\"",
+              "            ]",
+              "        }",
+              "    },",
+              "    \"required\": [\"bookingid\", \"booking\"]",
+              "};",
+              "",
+              "// Compares the actual response with the schema.",
+              "const valid = tv4.validate(data, schema);",
+              "",
+              "if (valid) {",
+              "    console.log(\"Tiny Validator: Schema is valid\");",
+              "} else {",
+              "    console.log(\"❌ Tiny Validator: Schema validation failed\");",
+              "    console.log(tv4.error); // shows detailed error .Prints validation result in the Postman Console.",
+              "}",
+              "",
+              "//Converts schema validation into a Postman test case.",
+              "pm.test(\"Tiny Validator: Create Booking response schema is valid\", function () {",
+              "    pm.expect(valid).to.be.true;",
+              "});",
+              "",
+              "// Status code check",
+              "pm.test(\"Status code is 200 or 201\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              "",
+              "//AJV",
+              "const responseData = pm.response.json(); //Converts API response to a JavaScript object.",
+              "",
+              "// Import Ajv (available in Postman sandbox)",
+              "const Ajv = require('ajv');",
+              "const ajv = new Ajv({ allErrors: true });",
+              "",
+              "// AJV schema",
+              "const schema_ajv = { //Describes expected structure and types of the API response:",
+              "  type: \"object\",",
+              "  required: [\"bookingid\", \"booking\"],",
+              "  //additionalProperties: false,",
+              "  properties: {",
+              "    bookingid: {",
+              "      type: \"number\"",
+              "    },",
+              "    booking: {",
+              "      type: \"object\",",
+              "      required: [",
+              "        \"firstname\",",
+              "        \"lastname\",",
+              "        \"totalprice\",",
+              "        \"depositpaid\",",
+              "        \"bookingdates\"",
+              "      ],",
+              "      properties: {",
+              "        firstname: {",
+              "          type: \"string\",",
+              "          minLength: 1,",
+              "          //maxLength: 0",
+              "        },",
+              "        lastname: {",
+              "          type: \"string\",",
+              "          minLength: 1",
+              "        },",
+              "        totalprice: {",
+              "          type: \"number\",",
+              "          minimum: 1",
+              "        },",
+              "        depositpaid: {",
+              "          type: \"boolean\"",
+              "        },",
+              "        bookingdates: {",
+              "          type: \"object\",",
+              "          required: [\"checkin\", \"checkout\"],",
+              "          properties: {",
+              "            checkin: {",
+              "              type: \"string\"",
+              "            },",
+              "            checkout: {",
+              "              type: \"string\"",
+              "            }",
+              "          }",
+              "        },",
+              "        additionalneeds: {",
+              "          type: \"string\"",
+              "        }",
+              "      }",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "// Compile schema . Prepares the schema for validation.",
+              "const validate = ajv.compile(schema_ajv);",
+              "",
+              "// Perform validation",
+              "const valid_ajv = validate(responseData);",
+              "",
+              "// Converts AJV validation result into a Postman test.",
+              "pm.test(\"Create Booking - AJV Schema Validation\", function () {",
+              "  pm.expect(valid_ajv, JSON.stringify(validate.errors, null, 2)).to.be.true;",
+              "});",
+              "",
+              "// Status code check",
+              "pm.test(\"Status code is 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{access_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstname\": \"{{firstname}}\",\n  \"lastname\": \"{{lastname}}\",\n  \"totalprice\": {{totalprice}},\n  \"depositpaid\": {{depositpaid}},\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"additionalneeds\": \"{{additionalneeds}}\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/booking",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "booking"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+              "",
+              "pm.test(\"Response time is less than 800ms\", () =>",
+              "    pm.expect(pm.response.responseTime).to.be.below(800)",
+              ");",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": ""
+        },
+        "url": {
+          "raw": "{{baseURL}}/booking/{{bookingid}}",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "booking",
+            "{{bookingid}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "update",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+              "",
+              "pm.test(\"Response time is less than 800ms\", () =>",
+              "    pm.expect(pm.response.responseTime).to.be.below(800)",
+              ");",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// First Name",
+              "pm.environment.set(\"firstname\", pm.variables.replaceIn(\"{{$randomFirstName}}\"));",
+              "",
+              "// Last Name",
+              "pm.environment.set(\"lastname\", pm.variables.replaceIn(\"{{$randomLastName}}\"));",
+              "",
+              "// Total Price (Random between 500–2000)",
+              "const totalPrice = Math.floor(Math.random() * (2000 - 500 + 1)) + 500;",
+              "pm.environment.set(\"totalprice\", totalPrice);",
+              "",
+              "// Deposit Paid (true/false randomly)",
+              "pm.environment.set(\"depositpaid\", Math.random() < 0.5);",
+              "",
+              "// Check-in & Check-out Dates",
+              "pm.environment.set(\"checkin\", \"2019-01-02\");",
+              "pm.environment.set(\"checkout\", \"2019-01-05\");",
+              "",
+              "// Additional Needs (Static or random)",
+              "pm.environment.set(\"additionalneeds\", \"Sauna\");",
+              "",
+              "",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disabledSystemHeaders": {
+          "content-type": true
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{access_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstname\": \"{{firstname}}\",\n  \"lastname\": \"{{lastname}}\",\n  \"totalprice\": {{totalprice}},\n  \"depositpaid\": {{depositpaid}},\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"additionalneeds\": \"{{additionalneeds}}\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/booking/{{bookingid}}",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "booking",
+            "{{bookingid}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Delete",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Status Code Check",
+              "pm.test(\"Status code is 200 or 204\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+              "});",
+              "",
+              "// Response Time Check",
+              "pm.test(\"DELETE: Response time is less than 800ms\", function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(800);",
+              "});",
+              "",
+              "// Optional: Validate body (only if API returns a JSON msg) ",
+              "if (pm.response.code === 200) {",
+              "    pm.test(\"Response has confirmation message\", function () {",
+              "        pm.expect(pm.response.json()).to.be.an(\"object\");",
+              "    });",
+              "}",
+              "",
+              "// Optional: Clear deleted ID from environment",
+              "if (pm.environment.get(\"booking_id\")) {",
+              "    pm.environment.unset(\"booking_id\");",
+              "}",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "packages": {},
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": ""
+        },
+        "url": {
+          "raw": "{{baseURL}}/booking/{{bookingid}}",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "booking",
+            "{{bookingid}}"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "password",
+        "value": "password123",
+        "type": "string"
+      },
+      {
+        "key": "username",
+        "value": "admin",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}
